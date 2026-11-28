@@ -180,10 +180,7 @@ alter table public.sale_items
   alter column base_units_deducted drop default,
   alter column sale_unit_type set default 'BOX';
 
-do $
-begin
-  if not exists (select 1 from pg_constraint where conname='sale_items_base_units_positive_ck' and conrelid='public.sale_items'::regclass) then
-    alter table public.sale_items add constraint sale_items_base_units_positive_ck check (base_units_deducted > 0);
-  end if;
-end $;
+alter table public.sale_items
+  add constraint sale_items_base_units_positive_ck check (base_units_deducted > 0);
+
 
