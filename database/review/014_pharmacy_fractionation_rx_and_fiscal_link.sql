@@ -1,8 +1,9 @@
 -- KANAWA SOFT FARMACIA PRO
 -- RASCUNHO PARA REVISÃO — NÃO EXECUTAR EM PRODUÇÃO SEM APROVAÇÃO.
 -- Adições farmacêuticas, unidade-base de stock, rastreio fiscal e recepção convertida.
--- Pré-condição: executar esta migração e complete_pharmacy_sale_v2.sql na MESMA
--- janela/transacção de implementação. Não deixar o RPC antigo activo entre ambas.
+-- Ordem de implementação: aplicar esta migração e, de seguida, o ficheiro
+-- complete_pharmacy_sale_v2.sql na mesma janela de manutenção. Os defaults
+-- transitórios preservam o POS antigo durante a curta transição.
 
 begin;
 
