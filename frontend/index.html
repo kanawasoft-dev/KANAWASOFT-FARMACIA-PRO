@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#123b35">
+  <meta name="theme-color" content="#f7faf8">
   <title>Kanawa Soft Farmácia PRO</title>
   <link rel="stylesheet" href="styles.css">
   <link rel="stylesheet" href="saas.css">
@@ -118,15 +118,13 @@
     const explainAuthError = error => {
       const code = error?.code || error?.name || '';
       const raw = String(error?.message || '').toLowerCase();
-      if (code === 'invalid_credentials' || raw.includes('invalid login credentials') || raw.includes('invalid_credentials')) {
-        return 'Não foi possível validar o acesso. Confirme o e-mail e a palavra-passe. Se ainda não tem conta, utilize “Criar conta e registar empresa”.';
-      }
-      if (raw.includes('fetch') || raw.includes('network') || raw.includes('failed to fetch')) {
-        return 'Não foi possível contactar o servidor de autenticação. Verifique a Internet e tente novamente.';
-      }
-      if (raw.includes('email not confirmed')) return 'O e-mail ainda não foi confirmado. Abra a mensagem enviada para a sua caixa de correio.';
-      if (raw.includes('too many requests')) return 'Foram feitas várias tentativas. Aguarde alguns minutos e volte a tentar.';
-      return 'Ocorreu um erro ao iniciar sessão. Verifique os dados e tente novamente ou contacte o suporte.';
+      if (raw.includes('expired') || raw.includes('otp_expired')) return 'O código expirou. Solicite um novo código para o seu e-mail.';
+      if (raw.includes('invalid') && (raw.includes('otp') || raw.includes('token'))) return 'O código não está correcto. Confirme os seis dígitos ou solicite outro código.';
+      if (code === 'user_not_found' || raw.includes('user not found')) return 'Não existe uma conta com este e-mail. Registe primeiro a sua farmácia.';
+      if (raw.includes('rate limit') || raw.includes('too many requests')) return 'Foram solicitados muitos códigos. Aguarde alguns minutos e tente novamente.';
+      if (raw.includes('fetch') || raw.includes('network') || raw.includes('failed to fetch')) return 'Não foi possível contactar o servidor de autenticação. Verifique a Internet e tente novamente.';
+      if (raw.includes('email not confirmed')) return 'O e-mail ainda não foi confirmado. Solicite um novo código de confirmação.';
+      return 'Não foi possível concluir a autenticação. Verifique o código e tente novamente.';
     };
 
     async function loadPanel(path) {
