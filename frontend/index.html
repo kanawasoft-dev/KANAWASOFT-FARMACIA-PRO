@@ -3,13 +3,19 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#123b35">
+  <meta name="theme-color" content="#f7faf8">
   <title>Kanawa Soft Farmácia PRO</title>
   <link rel="stylesheet" href="styles.css">
   <link rel="stylesheet" href="saas.css">
   <link rel="stylesheet" href="auth.css">
 </head>
 <body>
+  <div class="app-splash" id="appSplash" aria-label="A iniciar KANAWA SOFT">
+    <div class="splash-logo">K<span>+</span></div>
+    <strong>KANAWA SOFT</strong>
+    <small>FARMÁCIA PRO</small>
+    <div class="splash-progress"><i></i></div>
+  </div>
   <div class="app-shell">
     <aside class="sidebar" id="sidebar">
       <div class="brand">
@@ -46,13 +52,7 @@
       <div class="dialog-actions"><button type="button" class="btn btn-light" id="cancelDialog">Cancelar</button><button class="btn btn-primary" type="submit">Guardar registo</button></div>
     </form>
   </dialog>
-  <style>
-    .auth-gate{position:fixed;inset:0;z-index:9999;display:grid;place-items:center;padding:24px;background:#f3f6f5;font-family:Arial,sans-serif}
-    .auth-card{width:min(100%,420px);background:#fff;border:1px solid #e1e9e6;border-radius:18px;padding:30px;box-shadow:0 18px 60px #173d3518}
-    .auth-brand{font-weight:800;letter-spacing:.08em;color:#123b35}.auth-card h1{font-size:24px;margin:22px 0 8px;color:#173d35}.auth-card p{color:#66756f;line-height:1.5}
-    .auth-field{display:block;margin:16px 0}.auth-field span{display:block;font-size:13px;font-weight:700;margin-bottom:7px;color:#344b43}.auth-field input{box-sizing:border-box;width:100%;padding:13px;border:1px solid #ccd8d3;border-radius:9px;font:inherit}
-    .auth-submit{width:100%;padding:13px;border:0;border-radius:9px;background:#123b35;color:white;font-weight:700;cursor:pointer;margin-top:8px}.auth-link{border:0;background:none;color:#176b59;text-decoration:underline;cursor:pointer;padding:12px 0}.auth-message{min-height:22px;font-size:13px;color:#a33}.auth-note{font-size:12px;color:#7b8983;margin-top:18px}
-  </style>
+
   <script type="module">
     import './supabase.js';
 
@@ -79,22 +79,26 @@
     const gate = document.createElement('main');
     gate.className = 'auth-gate';
     gate.innerHTML = `
-      <section class="auth-card">
-        <div class="auth-brand"><span class="auth-mark">K+</span><span>KANAWA SOFT<small>FARMÁCIA PRO</small></span></div>
-        <div class="auth-kicker">ÁREA RESERVADA</div>
-        <h1 id="authTitle">Bem-vindo de volta</h1>
-        <p id="authDescription">Entre com as credenciais da sua empresa para aceder ao sistema.</p>
-        <div class="auth-alert info" role="note"><b>Antes de entrar</b><span>Utilize o e-mail registado. O acesso depende da aprovação da empresa e das permissões atribuídas.</span></div>
+      <section class="auth-card" aria-labelledby="authTitle">
+        <div class="auth-brand">
+          <div class="auth-logo-circle" aria-hidden="true">K<span>+</span></div>
+          <div class="auth-brand-name">KANAWA SOFT<small>FARMÁCIA PRO</small></div>
+        </div>
+        <h1 id="authTitle">Entrar na sua farmácia</h1>
+        <p class="auth-subtitle" id="authDescription">Aceda com o seu e-mail profissional.</p>
         <form id="authForm" novalidate>
-          <label class="auth-field"><span>E-mail profissional</span><input id="authEmail" type="email" autocomplete="username" required placeholder="nome@empresa.com" aria-describedby="emailHelp"><small id="emailHelp">Exemplo: administrador@empresa.com</small></label>
-          <label class="auth-field"><span>Palavra-passe</span><input id="authPassword" type="password" autocomplete="current-password" required placeholder="Introduza a sua palavra-passe" aria-describedby="passwordHelp"><small id="passwordHelp">A palavra-passe é privada. Nunca a partilhe com terceiros.</small></label>
-          <button class="auth-submit" id="authSubmit" type="submit">Entrar na plataforma</button>
+          <label class="auth-field" for="authEmail"><span>E-mail</span><input id="authEmail" type="email" autocomplete="email" required placeholder="nome@empresa.com"></label>
+          <button class="auth-submit" id="authSubmit" type="submit">Enviar código de acesso</button>
         </form>
-        <button class="auth-link" id="forgotPassword" type="button">Esqueci-me da palavra-passe</button>
+        <div class="otp-panel" id="otpPanel" hidden>
+          <label class="auth-field" for="authCode"><span>Código de seis dígitos</span><input id="authCode" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}" placeholder="000000"></label>
+          <button class="auth-submit" id="verifyCode" type="button">Confirmar código e entrar</button>
+          <button class="auth-link" id="resendCode" type="button">Reenviar código</button>
+        </div>
         <div class="auth-message" id="authMessage" role="status" aria-live="polite"></div>
-        <div class="auth-note">Protecção de conta activa: os dados só são apresentados aos utilizadores autorizados da respectiva empresa.</div>
-        <div class="auth-register">Ainda não tem conta? <a href="./adesao.html">Criar conta e registar empresa</a></div>
-        <div class="auth-footer">KANAWA SOFT · Plataforma empresarial</div>
+        <div class="auth-register">Ainda não tem conta? <a href="./adesao.html">Registar a sua farmácia</a></div>
+        <a class="auth-packages" href="./pacotes.html">Conhecer os pacotes</a>
+        <div class="auth-footer">Acesso protegido por código enviado para o seu e-mail.</div>
       </section>`;
     document.body.append(gate);
 
@@ -103,25 +107,24 @@
       el.textContent = value;
       el.style.color = ok ? '#176b59' : '#a33';
     };
-    const setBusy = (busy, label='A validar…') => {
+    const setBusy = (busy, label='A enviar…') => {
       const button = document.getElementById('authSubmit');
       button.disabled = busy;
-      button.textContent = busy ? label : 'Entrar na plataforma';
+      button.textContent = busy ? label : 'Enviar código de acesso';
       document.getElementById('authEmail').disabled = busy;
-      document.getElementById('authPassword').disabled = busy;
+      document.getElementById('verifyCode').disabled = busy;
+      document.getElementById('resendCode').disabled = busy;
     };
     const explainAuthError = error => {
       const code = error?.code || error?.name || '';
       const raw = String(error?.message || '').toLowerCase();
-      if (code === 'invalid_credentials' || raw.includes('invalid login credentials') || raw.includes('invalid_credentials')) {
-        return 'Não foi possível validar o acesso. Confirme o e-mail e a palavra-passe. Se ainda não tem conta, utilize “Criar conta e registar empresa”.';
-      }
-      if (raw.includes('fetch') || raw.includes('network') || raw.includes('failed to fetch')) {
-        return 'Não foi possível contactar o servidor de autenticação. Verifique a Internet e tente novamente.';
-      }
-      if (raw.includes('email not confirmed')) return 'O e-mail ainda não foi confirmado. Abra a mensagem enviada para a sua caixa de correio.';
-      if (raw.includes('too many requests')) return 'Foram feitas várias tentativas. Aguarde alguns minutos e volte a tentar.';
-      return 'Ocorreu um erro ao iniciar sessão. Verifique os dados e tente novamente ou contacte o suporte.';
+      if (raw.includes('expired') || raw.includes('otp_expired')) return 'O código expirou. Solicite um novo código para o seu e-mail.';
+      if (raw.includes('invalid') && (raw.includes('otp') || raw.includes('token'))) return 'O código não está correcto. Confirme os seis dígitos ou solicite outro código.';
+      if (code === 'user_not_found' || raw.includes('user not found')) return 'Não existe uma conta com este e-mail. Registe primeiro a sua farmácia.';
+      if (raw.includes('rate limit') || raw.includes('too many requests')) return 'Foram solicitados muitos códigos. Aguarde alguns minutos e tente novamente.';
+      if (raw.includes('fetch') || raw.includes('network') || raw.includes('failed to fetch')) return 'Não foi possível contactar o servidor de autenticação. Verifique a Internet e tente novamente.';
+      if (raw.includes('email not confirmed')) return 'O e-mail ainda não foi confirmado. Solicite um novo código de confirmação.';
+      return 'Não foi possível concluir a autenticação. Verifique o código e tente novamente.';
     };
 
     async function loadPanel(path) {
@@ -181,7 +184,7 @@
           if (active.length === 0) {
             shell.hidden = true;
             gate.hidden = false;
-            message('A conta existe e a palavra-passe foi aceite, mas ainda não tem acesso atribuído a uma farmácia activa. Peça ao administrador para associar esta conta.');
+            message('O código foi confirmado, mas esta conta ainda não tem acesso atribuído a uma farmácia activa. Peça à Central para verificar a candidatura. Peça ao administrador para associar esta conta.');
             return;
           }
 
@@ -214,28 +217,66 @@
       }
     }
 
+    const emailInput = document.getElementById('authEmail');
+    const codeInput = document.getElementById('authCode');
+    const otpPanel = document.getElementById('otpPanel');
+    const sendCode = async () => {
+      if (authInProgress) return;
+      const email = emailInput.value.trim().toLowerCase();
+      if (!emailInput.checkValidity() || !email) {
+        emailInput.reportValidity();
+        message('Introduza um endereço de e-mail válido.');
+        return;
+      }
+      authInProgress = true;
+      setBusy(true, 'A enviar código…');
+      message('A enviar um código de seis dígitos para o seu e-mail…', true);
+      try {
+        if (!sb) throw new Error('O serviço de autenticação não está disponível.');
+        const { error } = await sb.auth.signInWithOtp({
+          email,
+          options: { shouldCreateUser: false }
+        });
+        if (error) throw error;
+        otpPanel.hidden = false;
+        codeInput.value = '';
+        codeInput.focus();
+        message('Código enviado. Consulte a caixa de entrada e a pasta de spam. O código é válido por um período limitado.', true);
+      } catch (error) {
+        console.error('[KANAWA AUTH] Falha ao enviar código:', error);
+        message(explainAuthError(error));
+      } finally {
+        authInProgress = false;
+        setBusy(false);
+      }
+    };
+
     document.getElementById('authForm').addEventListener('submit', async event => {
       event.preventDefault();
+      await sendCode();
+    });
+
+    document.getElementById('resendCode').addEventListener('click', sendCode);
+
+    document.getElementById('verifyCode').addEventListener('click', async () => {
       if (authInProgress) return;
+      const email = emailInput.value.trim().toLowerCase();
+      const token = codeInput.value.trim();
+      if (!/^\d{6}$/.test(token)) {
+        message('Introduza os seis dígitos recebidos no seu e-mail.');
+        codeInput.focus();
+        return;
+      }
       authInProgress = true;
-      setBusy(true);
-      message('A verificar o e-mail e a palavra-passe no servidor…', true);
-
+      setBusy(true, 'A confirmar código…');
+      message('A validar o código e as permissões da sua conta…', true);
       try {
-        if (!sb) throw new Error('O cliente Supabase não foi inicializado. Verifique a ligação do sistema.');
-
-        const email = document.getElementById('authEmail').value.trim();
-        const password = document.getElementById('authPassword').value;
-        const { data, error } = await sb.auth.signInWithPassword({ email, password });
-
+        const { data, error } = await sb.auth.verifyOtp({ email, token, type: 'email' });
         if (error) throw error;
-        if (!data?.session?.user?.id) {
-          throw new Error('O servidor não devolveu uma sessão válida. Termine e tente novamente.');
-        }
-
+        if (!data?.session?.user?.id) throw new Error('Não foi possível criar uma sessão válida. Solicite um novo código.');
         await reveal(data.session);
       } catch (error) {
-        console.error('[KANAWA AUTH] Falha no login:', error);
+        console.error('[KANAWA AUTH] Falha ao confirmar código:', error);
         message(explainAuthError(error));
       } finally {
         authInProgress = false;
@@ -243,21 +284,8 @@
       }
     });
 
-    document.getElementById('forgotPassword').addEventListener('click', async () => {
-      const email = document.getElementById('authEmail').value.trim();
-      if (!email) {
-        message('Introduza primeiro o seu e-mail.');
-        return;
-      }
-      message('A enviar pedido de recuperação…', true);
-      try {
-        const { error } = await sb.auth.resetPasswordForEmail(email, {
-          redirectTo: 'https://farmacia.kanawasoft.shop/'
-        });
-        message(error ? explainAuthError(error) : 'Se a conta puder recuperar a palavra-passe, receberá um e-mail com as instruções.', !error);
-      } catch (error) {
-        message(explainAuthError(error));
-      }
+    codeInput.addEventListener('input', () => {
+      codeInput.value = codeInput.value.replace(/\D/g, '').slice(0, 6);
     });
 
     // Não fazer consultas à base de dados dentro do callback Auth.
@@ -278,7 +306,7 @@
       if (data.session) await reveal(data.session);
     } catch (error) {
       console.error('[KANAWA AUTH] Não foi possível restaurar a sessão:', error);
-      message('Não foi possível verificar a sessão guardada. Entre novamente com o seu e-mail e palavra-passe.');
+      message('Não foi possível verificar a sessão guardada. Solicite um novo código de acesso para o seu e-mail.');
     }
   </script>
 </body>

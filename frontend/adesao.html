@@ -8,36 +8,44 @@
   <link rel="stylesheet" href="./adesao.css">
 </head>
 <body>
-  <header class="top"><a class="brand" href="./index.html">KANAWA SOFT <span>FARMÁCIA PRO</span></a><a href="./index.html">Central SaaS</a></header>
+  <header class="top"><a class="brand" href="./index.html">KANAWA SOFT <span>FARMÁCIA PRO</span></a><a href="./pacotes.html">Pacotes</a></header>
   <main class="wrap">
-    <section class="intro"><p class="eyebrow">ONBOARDING EMPRESARIAL · KANAWA SOFT</p><h1>Registar empresa e criar acesso</h1><p>Crie a conta do responsável, identifique a empresa e preencha os dados da unidade farmacêutica. Os campos estão acompanhados de instruções para evitar erros.</p><div class="notice"><b>Importante:</b> preencha os dados conforme os documentos oficiais. A candidatura só será analisada depois do envio dos documentos obrigatórios. A aprovação da plataforma não substitui licenças ou autorizações legais.</div></section>
+    <section class="intro"><p class="eyebrow">KANAWA SOFT · FARMÁCIA PRO</p><h1>Registe a sua farmácia</h1><p>Crie a conta da empresa, preencha os dados legais e submeta os documentos para análise da Central KANAWA SOFT.</p><div class="notice"><b>Importante:</b> preencha os dados conforme os documentos oficiais. A candidatura só será analisada depois do envio dos documentos obrigatórios. A aprovação da plataforma não substitui licenças ou autorizações legais.</div></section>
     <section class="panel" id="authPanel">
-      <h2>1. Criar conta de acesso</h2><div class="form-alert info"><b>Passo 1 de 2</b><span>Primeiro cria-se a conta do responsável. Depois serão pedidos os dados da empresa e da farmácia.</span></div><div class="tabs"><button type="button" class="tab active" data-mode="signup">Criar conta</button><button type="button" class="tab" data-mode="login">Já tenho conta</button></div>
-      <form id="authForm">
-        <label id="nameWrap">Nome completo do responsável<input id="fullName" autocomplete="name" required placeholder="Nome e apelidos"><small class="field-help">Pessoa que ficará associada à conta inicial da empresa.</small></label>
-        <label>E-mail profissional<input id="email" type="email" autocomplete="email" required placeholder="responsavel@empresa.com"><small class="field-help">Utilize um endereço a que tenha acesso. Será usado para confirmar a conta e recuperar a palavra-passe.</small></label>
-        <label>Palavra-passe<input id="password" type="password" minlength="8" autocomplete="new-password" required placeholder="Mínimo de 8 caracteres"><small class="field-help">Crie uma palavra-passe forte, com letras e números. Não reutilize a palavra-passe de outros serviços.</small></label><label id="confirmPasswordWrap">Confirmar palavra-passe<input id="confirmPassword" type="password" minlength="8" autocomplete="new-password" placeholder="Repita a palavra-passe"><small class="field-help">As duas palavras-passe devem ser iguais.</small></label>
-        <button class="primary" id="authSubmit">Criar conta</button>
-      </form><p class="message" id="authMessage" role="status"></p>
+      <h2>Criar conta da empresa</h2>
+      <div class="tabs">
+        <button type="button" class="tab active" data-mode="signup">Criar conta</button>
+        <button type="button" class="tab" data-mode="login">Já tenho conta</button>
+      </div>
+      <form id="authForm" novalidate>
+        <label>E-mail profissional<input id="email" type="email" autocomplete="email" required placeholder="responsavel@empresa.com"></label>
+        <button class="primary" id="authSubmit" type="submit">Enviar código de confirmação</button>
+      </form>
+      <div id="registrationOtp" class="otp-box" hidden>
+        <label>Código de seis dígitos<input id="registrationCode" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}" placeholder="000000"></label>
+        <button class="primary" id="verifyRegistrationCode" type="button">Confirmar e continuar</button>
+        <button class="text-button" id="resendRegistrationCode" type="button">Reenviar código</button>
+      </div>
+      <p class="message" id="authMessage" role="status" aria-live="polite"></p>
     </section>
     <section class="panel hidden" id="companyPanel">
       <div class="panel-head"><div><h2>2. Identificação e dados da empresa</h2><p>Preencha os dados exactamente como constam nos documentos oficiais.</p><div class="form-alert warning"><b>Verifique antes de enviar</b><span>Nome, NIF, morada e dados do representante devem corresponder aos documentos legais. Os campos marcados como obrigatórios não podem ficar vazios.</span></div></div><button id="logout" class="secondary" type="button">Terminar sessão</button></div>
       <form id="companyForm">
         <h3>Identificação empresarial</h3>
         <div class="grid">
-          <label>Razão social<input name="legal_name" required placeholder="Denominação legal registada"><small class="field-help">Nome oficial que consta da certidão comercial.</small></label>
-          <label>Nome comercial da farmácia<input name="trade_name" required placeholder="Nome usado pela farmácia"><small class="field-help">Nome que será apresentado no sistema e nos documentos internos.</small></label>
-          <label>NIF<input name="nif" required placeholder="Número de identificação fiscal"><small class="field-help">Introduza o número fiscal da empresa, sem espaços desnecessários.</small></label>
+          <label>Razão social<input name="legal_name" required placeholder="Denominação legal registada"></label>
+          <label>Nome comercial da farmácia<input name="trade_name" required placeholder="Nome usado pela farmácia"></label>
+          <label>NIF<input name="nif" required placeholder="Número de identificação fiscal"></label>
           <label>Forma jurídica<select name="legal_form"><option value="">Seleccionar</option><option>Empresário em nome individual</option><option>Sociedade por quotas</option><option>Sociedade anónima</option><option>Outra</option></select></label>
           <label>Província<select name="province" required><option value="">Seleccionar</option><option>Luanda</option><option>Bengo</option><option>Benguela</option><option>Bié</option><option>Cabinda</option><option>Cuando</option><option>Cuanza Norte</option><option>Cuanza Sul</option><option>Cubango</option><option>Cunene</option><option>Huambo</option><option>Huíla</option><option>Icolo e Bengo</option><option>Lunda Norte</option><option>Lunda Sul</option><option>Malanje</option><option>Moxico</option><option>Moxico Leste</option><option>Namibe</option><option>Uíge</option><option>Zaire</option></select></label>
-          <label>Município<input name="municipality" required placeholder="Município onde funciona"><small class="field-help">Indique o município correspondente à morada da unidade.</small></label>
-          <label class="wide">Endereço completo<input name="address" required placeholder="Rua, número, bairro e referência"><small class="field-help">Inclua referências que facilitem a identificação do estabelecimento.</small></label>
-          <label>Telefone<input name="phone" type="tel" required placeholder="+244 9XX XXX XXX"><small class="field-help">Contacto activo para esclarecimentos sobre a candidatura.</small></label>
-          <label>E-mail de contacto<input name="contact_email" type="email" required placeholder="geral@empresa.com"><small class="field-help">E-mail institucional ou contacto oficial da empresa.</small></label>
+          <label>Município<input name="municipality" required placeholder="Município onde funciona"></label>
+          <label class="wide">Endereço completo<input name="address" required placeholder="Rua, número, bairro e referência"></label>
+          <label>Telefone<input name="phone" type="tel" required placeholder="+244 9XX XXX XXX"></label>
+          <label>E-mail de contacto<input name="contact_email" type="email" required placeholder="geral@empresa.com"></label>
         </div>
         <h3>Representante legal</h3><div class="grid">
-          <label>Nome do representante<input name="representative_name" required placeholder="Nome completo"><small class="field-help">Pessoa legalmente responsável pela empresa.</small></label>
-          <label>N.º do Bilhete de Identidade<input name="representative_bi" required placeholder="Número conforme o documento"><small class="field-help">Confirme os caracteres antes de guardar.</small></label>
+          <label>Nome do representante<input name="representative_name" required placeholder="Nome completo"></label>
+          <label>N.º do Bilhete de Identidade<input name="representative_bi" required placeholder="Número conforme o documento"></label>
         </div>
         <h3>Licenciamento e responsável técnico</h3><div class="grid">
           <label>N.º do alvará/licença da farmácia<input name="pharmacy_license_number" required></label>
@@ -50,7 +58,7 @@
           <label>Tipo de documento<select id="documentType"><option value="Certidão comercial">Certidão comercial</option><option value="Cartão de contribuinte / NIF">Cartão de contribuinte / NIF</option><option value="Alvará ou licença">Alvará ou licença</option><option value="BI do representante">BI do representante</option><option value="Documento do director técnico">Documento do director técnico</option><option value="Outro documento">Outro documento</option></select></label>
           <label>Ficheiros<input id="documents" type="file" multiple accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png"></label>
         </div>
-        <h3>Esclarecimentos adicionais</h3><label class="notes-label">Informações ou dúvidas para a equipa de análise<textarea name="applicant_notes" rows="4" maxlength="3000" placeholder="Indique qualquer informação adicional, dificuldade ou dúvida sobre os campos e documentos."></textarea><small class="field-help">Opcional. Não introduza palavras-passe nem dados bancários.</small></label>
+        <h3>Esclarecimentos adicionais</h3><label class="notes-label">Informações ou dúvidas para a equipa de análise<textarea name="applicant_notes" rows="4" maxlength="3000" placeholder="Indique qualquer informação adicional, dificuldade ou dúvida sobre os campos e documentos."></textarea></label>
       <button class="primary" id="saveCompany">Guardar candidatura e enviar documentos</button>
       </form>
       <p class="message" id="companyMessage" role="status"></p>
