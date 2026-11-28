@@ -57,8 +57,6 @@ begin
 
    if v_legacy_unit then
      v_factor:=1; v_unit_price:=coalesce(v_product.unit_sale_price,v_product.sale_price);
-   elsif v_legacy_unit then
-     v_factor:=1; v_unit_price:=coalesce(v_product.unit_sale_price,v_product.sale_price);
    elsif v_unit_type='BOX' then
      v_factor:=v_product.units_per_box; v_unit_price:=v_product.sale_price;
    elsif v_unit_type='BLISTER' then
@@ -93,12 +91,15 @@ begin
  -- Segunda passagem: FEFO estrito e baixa sempre na unidade-base.
  for v_item in select value from jsonb_array_elements(p_items) loop
    v_qty:=(v_item->>'quantity')::numeric;
+   v_legacy_unit:=nullif(v_item->>'sale_unit_type','') is null;
    v_unit_type:=upper(coalesce(nullif(v_item->>'sale_unit_type',''),'UNIT'));
    select p.id,p.name,p.sale_price,p.blister_sale_price,p.unit_sale_price,p.requires_expiry,
           p.units_per_box,p.blisters_per_box
      into v_product from public.products p
      where p.id=(v_item->>'product_id')::uuid and p.pharmacy_id=p_pharmacy_id and p.active=true;
-   if v_unit_type='BOX' then
+   if v_legacy_unit then
+     v_factor:=1; v_unit_price:=coalesce(v_product.unit_sale_price,v_product.sale_price);
+   elsif v_unit_type='BOX' then
      v_factor:=v_product.units_per_box; v_unit_price:=v_product.sale_price;
    elsif v_unit_type='BLISTER' then
      v_factor:=v_product.units_per_box/v_product.blisters_per_box; v_unit_price:=v_product.blister_sale_price;
