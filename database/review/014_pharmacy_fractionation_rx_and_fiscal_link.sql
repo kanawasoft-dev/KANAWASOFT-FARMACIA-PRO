@@ -116,12 +116,12 @@ begin
 end $$;
 
 alter table public.sale_items
-  add column if not exists sale_unit_type varchar(15) not null default 'BOX',
-  add column if not exists base_units_deducted numeric(12,3) not null default 0;
+  add column if not exists sale_unit_type varchar(15) not null default 'UNIT',
+  add column if not exists base_units_deducted numeric(12,3);
 
 update public.sale_items
 set base_units_deducted=quantity
-where base_units_deducted=0;
+where base_units_deducted is null or base_units_deducted=0;
 
 do $$
 begin
