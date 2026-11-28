@@ -1,5 +1,4 @@
--- Create a profile row for each new Supabase Auth user.
--- Keep this trigger function outside the exposed public API schema.
+
 create or replace function private.handle_new_auth_user()
 returns trigger
 language plpgsql
