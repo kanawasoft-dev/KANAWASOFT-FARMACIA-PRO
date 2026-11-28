@@ -8,17 +8,25 @@
   <link rel="stylesheet" href="./adesao.css">
 </head>
 <body>
-  <header class="top"><a class="brand" href="./index.html">KANAWA SOFT <span>FARMÁCIA PRO</span></a><a href="./index.html">Central SaaS</a></header>
+  <header class="top"><a class="brand" href="./index.html">KANAWA SOFT <span>FARMÁCIA PRO</span></a><a href="./pacotes.html">Pacotes</a></header>
   <main class="wrap">
-    <section class="intro"><p class="eyebrow">ONBOARDING EMPRESARIAL · KANAWA SOFT</p><h1>Registar empresa e criar acesso</h1><p>Crie a conta do responsável, identifique a empresa e preencha os dados da unidade farmacêutica. Os campos estão acompanhados de instruções para evitar erros.</p><div class="notice"><b>Importante:</b> preencha os dados conforme os documentos oficiais. A candidatura só será analisada depois do envio dos documentos obrigatórios. A aprovação da plataforma não substitui licenças ou autorizações legais.</div></section>
+    <section class="intro"><p class="eyebrow">KANAWA SOFT · FARMÁCIA PRO</p><h1>Registe a sua farmácia</h1><p>Crie a conta da empresa, preencha os dados legais e submeta os documentos para análise da Central KANAWA SOFT.</p><div class="notice"><b>Importante:</b> preencha os dados conforme os documentos oficiais. A candidatura só será analisada depois do envio dos documentos obrigatórios. A aprovação da plataforma não substitui licenças ou autorizações legais.</div></section>
     <section class="panel" id="authPanel">
-      <h2>1. Criar conta de acesso</h2><div class="form-alert info"><b>Passo 1 de 2</b><span>Primeiro cria-se a conta do responsável. Depois serão pedidos os dados da empresa e da farmácia.</span></div><div class="tabs"><button type="button" class="tab active" data-mode="signup">Criar conta</button><button type="button" class="tab" data-mode="login">Já tenho conta</button></div>
-      <form id="authForm">
-        <label id="nameWrap">Nome completo do responsável<input id="fullName" autocomplete="name" required placeholder="Nome e apelidos"><small class="field-help">Pessoa que ficará associada à conta inicial da empresa.</small></label>
-        <label>E-mail profissional<input id="email" type="email" autocomplete="email" required placeholder="responsavel@empresa.com"><small class="field-help">Utilize um endereço a que tenha acesso. Será usado para confirmar a conta e recuperar a palavra-passe.</small></label>
-        <label>Palavra-passe<input id="password" type="password" minlength="8" autocomplete="new-password" required placeholder="Mínimo de 8 caracteres"><small class="field-help">Crie uma palavra-passe forte, com letras e números. Não reutilize a palavra-passe de outros serviços.</small></label><label id="confirmPasswordWrap">Confirmar palavra-passe<input id="confirmPassword" type="password" minlength="8" autocomplete="new-password" placeholder="Repita a palavra-passe"><small class="field-help">As duas palavras-passe devem ser iguais.</small></label>
-        <button class="primary" id="authSubmit">Criar conta</button>
-      </form><p class="message" id="authMessage" role="status"></p>
+      <h2>Criar conta da empresa</h2>
+      <div class="tabs">
+        <button type="button" class="tab active" data-mode="signup">Criar conta</button>
+        <button type="button" class="tab" data-mode="login">Já tenho conta</button>
+      </div>
+      <form id="authForm" novalidate>
+        <label>E-mail profissional<input id="email" type="email" autocomplete="email" required placeholder="responsavel@empresa.com"></label>
+        <button class="primary" id="authSubmit" type="submit">Enviar código de confirmação</button>
+      </form>
+      <div id="registrationOtp" class="otp-box" hidden>
+        <label>Código de seis dígitos<input id="registrationCode" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}" placeholder="000000"></label>
+        <button class="primary" id="verifyRegistrationCode" type="button">Confirmar e continuar</button>
+        <button class="text-button" id="resendRegistrationCode" type="button">Reenviar código</button>
+      </div>
+      <p class="message" id="authMessage" role="status" aria-live="polite"></p>
     </section>
     <section class="panel hidden" id="companyPanel">
       <div class="panel-head"><div><h2>2. Identificação e dados da empresa</h2><p>Preencha os dados exactamente como constam nos documentos oficiais.</p><div class="form-alert warning"><b>Verifique antes de enviar</b><span>Nome, NIF, morada e dados do representante devem corresponder aos documentos legais. Os campos marcados como obrigatórios não podem ficar vazios.</span></div></div><button id="logout" class="secondary" type="button">Terminar sessão</button></div>
