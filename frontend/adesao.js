@@ -15,7 +15,6 @@ function setMode(next){
  $('#registrationCode').value='';
  message('#authMessage',mode==='signup'?'Crie a conta com o e-mail que ficará associado à empresa.':'Introduza o e-mail da sua conta para receber um código de acesso.',true);
 }
-document.querySelectorAll('.tab').forEach(b=>b.addEventListener('click',()=>setMode(b.dataset.mode)));
 const statusBox=document.createElement('section');
 statusBox.id='applicationStatus';statusBox.className='notice';statusBox.setAttribute('aria-live','polite');
 companyPanel.insertBefore(statusBox,companyPanel.querySelector('#companyForm'));
