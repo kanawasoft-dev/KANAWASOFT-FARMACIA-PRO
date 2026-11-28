@@ -1,1 +1,39 @@
-.auth-gate{background:radial-gradient(circle at 15% 12%,#d8ebfa,#eef4f9 58%,#dce8f3)!important}.auth-card{width:min(100%,480px)!important;padding:34px!important;border-radius:22px!important}.auth-brand{display:flex;align-items:center;gap:12px;font-size:13px}.auth-brand small{display:block;font-size:9px;letter-spacing:.2em;margin-top:4px;color:#6e8497}.auth-mark{display:grid;place-items:center;width:46px;height:46px;border-radius:14px;background:linear-gradient(145deg,#17c5e5,#2469ad);color:#fff;font-size:19px}.auth-kicker{margin-top:28px;font-size:10px;font-weight:800;letter-spacing:.18em;color:#2582a9}.auth-card h1{margin:8px 0;font-size:27px}.auth-card>p{font-size:13px}.auth-alert{display:flex;flex-direction:column;gap:4px;padding:12px 14px;border-radius:10px;margin:18px 0;font-size:12px;line-height:1.5}.auth-alert.info{background:#edf6ff;border:1px solid #c9e0f5;color:#245273}.auth-field{margin:15px 0!important}.auth-field span{display:block}.auth-field input{margin-top:7px}.auth-field small{display:block;margin-top:5px;color:#758596;font-size:11px;line-height:1.4}.auth-submit{margin-top:14px!important;min-height:46px}.auth-submit:disabled{opacity:.6;cursor:wait}.auth-message{padding:7px 0;line-height:1.5}.auth-register{text-align:center;border-top:1px solid #e7edf3;padding-top:18px;margin-top:12px;font-size:12px;color:#64778b}.auth-register a{display:inline-block;color:#176d93;font-weight:800;margin-left:4px}.auth-footer{text-align:center;color:#93a2b1;font-size:10px;margin-top:24px}.auth-link{font-size:12px}@media(max-width:520px){.auth-card{padding:23px!important}.auth-card h1{font-size:23px}}
+/* KANAWA SOFT FARMÁCIA PRO — identidade de autenticação */
+.auth-gate{position:fixed;inset:0;z-index:9999;display:grid;place-items:center;padding:22px;background:#f7faf8;font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;color:#183b34}
+.auth-card{width:min(100%,420px);background:#fff;border:1px solid #e5ece8;border-radius:24px;padding:34px 32px;box-shadow:0 24px 70px rgba(24,59,52,.09);text-align:center}
+.auth-brand{display:flex;flex-direction:column;align-items:center;gap:13px;margin:0 auto 26px}
+.auth-logo-circle{width:78px;height:78px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(145deg,#1d725e,#104b3e);color:#fff;font-size:27px;font-weight:850;letter-spacing:-2px;box-shadow:0 8px 24px rgba(18,75,62,.18)}
+.auth-logo-circle span{color:#bce5d4}
+.auth-brand-name{font-size:13px;font-weight:850;letter-spacing:.13em;color:#173e34}
+.auth-brand-name small{display:block;margin-top:5px;font-size:9px;letter-spacing:.23em;color:#81938b}
+.auth-card h1{margin:0 0 8px;font-size:23px;line-height:1.25;letter-spacing:-.025em;color:#183b34}
+.auth-subtitle{margin:0 0 24px;color:#78877f;font-size:13px;line-height:1.5}
+.auth-field{display:block;text-align:left;margin:15px 0}
+.auth-field span{display:block;margin-bottom:8px;font-size:12px;font-weight:750;color:#3e554b}
+.auth-field input{width:100%;height:49px;box-sizing:border-box;border:1px solid #d9e3dd;border-radius:11px;padding:0 14px;background:#fff;color:#183b34;font:inherit;font-size:15px;outline:none;transition:border-color .18s,box-shadow .18s}
+.auth-field input:focus{border-color:#39846c;box-shadow:0 0 0 3px rgba(57,132,108,.12)}
+.auth-field input::placeholder{color:#a6b1ab}
+.auth-submit{width:100%;min-height:49px;margin-top:9px;border:0;border-radius:11px;background:#155b49;color:#fff;font-size:13px;font-weight:800;cursor:pointer;transition:background .18s,transform .18s}
+.auth-submit:hover{background:#104a3b;transform:translateY(-1px)}
+.auth-submit:disabled,.auth-link:disabled{opacity:.55;cursor:wait;transform:none}
+.otp-panel{margin-top:18px;padding-top:14px;border-top:1px solid #edf1ee}
+.otp-panel[hidden]{display:none}
+#authCode{text-align:center;font-size:22px;font-weight:800;letter-spacing:.38em;padding-left:20px}
+.auth-link{display:block;margin:12px auto 0;padding:8px;border:0;background:transparent;color:#276e5b;font-size:12px;font-weight:700;cursor:pointer}
+.auth-message{min-height:22px;margin-top:14px;color:#a33;font-size:12px;line-height:1.5}
+.auth-register{margin-top:22px;padding-top:18px;border-top:1px solid #edf1ee;color:#7b8982;font-size:12px}
+.auth-register a,.auth-packages{color:#17644f;font-weight:800;text-decoration:none}
+.auth-register a:hover,.auth-packages:hover{text-decoration:underline}
+.auth-packages{display:inline-block;margin-top:14px;font-size:12px}
+.auth-footer{margin-top:22px;color:#a0aaa4;font-size:10px}
+.app-splash{position:fixed;inset:0;z-index:10000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;background:#fff;color:#174b3e;animation:splashOut .65s ease 1.15s forwards;pointer-events:none}
+.splash-logo{width:84px;height:84px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(145deg,#1d725e,#104b3e);color:#fff;font-size:30px;font-weight:900;letter-spacing:-2px;animation:splashPulse 1.1s ease-in-out infinite alternate}
+.splash-logo span{color:#bce5d4}
+.app-splash strong{font-size:13px;letter-spacing:.16em}
+.app-splash small{font-size:9px;letter-spacing:.24em;color:#81938b}
+.splash-progress{width:110px;height:3px;margin-top:13px;overflow:hidden;border-radius:4px;background:#e7efea}
+.splash-progress i{display:block;width:38%;height:100%;border-radius:4px;background:#27745e;animation:splashProgress 1.2s ease-in-out infinite}
+@keyframes splashPulse{from{transform:scale(.96);opacity:.88}to{transform:scale(1.04);opacity:1}}
+@keyframes splashProgress{from{transform:translateX(-120%)}to{transform:translateX(300%)}}
+@keyframes splashOut{to{opacity:0;visibility:hidden}}
+@media(max-width:520px){.auth-card{padding:28px 22px;border-radius:20px}.auth-card h1{font-size:21px}.auth-logo-circle{width:70px;height:70px}}
