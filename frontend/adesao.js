@@ -3,17 +3,28 @@ const SUPABASE_URL='https://nfelunbfnnrceofskofe.supabase.co';
 const SUPABASE_KEY='sb_publishable_xho6gIuG9pYm_xy2J_Htvg_Ih613_TN';
 const sb=createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{autoRefreshToken:true,persistSession:true,detectSessionInUrl:true}});
 const $=s=>document.querySelector(s);
-let mode='signup';
+let mode='signup', authBusy=false;
 const authPanel=$('#authPanel'),companyPanel=$('#companyPanel');
 $('#year').textContent=new Date().getFullYear();
-function message(id,text,ok=false){const el=$(id);el.textContent=text;el.classList.toggle('ok',ok)}
-function setMode(next){mode=next;document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('active',b.dataset.mode===mode));$('#nameWrap').classList.toggle('hidden',mode!=='signup');$('#confirmPasswordWrap').classList.toggle('hidden',mode!=='signup');$('#fullName').required=mode==='signup';$('#confirmPassword').required=mode==='signup';$('#password').autocomplete=mode==='signup'?'new-password':'current-password';$('#authSubmit').textContent=mode==='signup'?'Criar conta':'Entrar';message('#authMessage',mode==='signup'?'Crie uma conta com um e-mail válido e uma palavra-passe com pelo menos 8 caracteres.':'Entre com os dados da conta já criada.',true);}
+function message(id,text,ok=false){const el=$(id);el.textContent=text;el.classList.toggle('ok',ok);}
+function setMode(next){
+ mode=next;
+ document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('active',b.dataset.mode===mode));
+ $('#authSubmit').textContent=mode==='signup'?'Enviar código de confirmação':'Enviar código de acesso';
+ $('#registrationOtp').hidden=true;
+ $('#registrationCode').value='';
+ message('#authMessage',mode==='signup'?'Crie a conta com o e-mail que ficará associado à empresa.':'Introduza o e-mail da sua conta para receber um código de acesso.',true);
+}
 document.querySelectorAll('.tab').forEach(b=>b.addEventListener('click',()=>setMode(b.dataset.mode)));
-const statusBox=document.createElement('section');statusBox.id='applicationStatus';statusBox.className='notice';statusBox.setAttribute('aria-live','polite');companyPanel.insertBefore(statusBox,companyPanel.querySelector('#companyForm'));
+const statusBox=document.createElement('section');
+statusBox.id='applicationStatus';statusBox.className='notice';statusBox.setAttribute('aria-live','polite');
+companyPanel.insertBefore(statusBox,companyPanel.querySelector('#companyForm'));
 async function refreshApplicationStatus(){
- const {data:{user}}=await sb.auth.getUser();if(!user){statusBox.textContent='';return;}
+ const {data:{user}}=await sb.auth.getUser();
+ if(!user){statusBox.textContent='';return;}
  const {data:members,error:mErr}=await sb.from('pharmacy_members').select('pharmacy_id,status').eq('user_id',user.id).eq('role','pharmacy_owner').limit(1);
- if(mErr)throw mErr;if(!members?.length){statusBox.textContent='Ainda não existe uma candidatura associada a esta conta. Preencha os dados abaixo.';return;}
+ if(mErr)throw mErr;
+ if(!members?.length){statusBox.textContent='Ainda não existe uma candidatura associada a esta conta. Preencha os dados abaixo.';return;}
  const pharmacyId=members[0].pharmacy_id;
  const [{data:app,error:aErr},{data:docs,error:dErr},{data:pharmacy,error:pErr}]=await Promise.all([
   sb.from('pharmacy_applications').select('status,rejection_reason,submitted_at').eq('pharmacy_id',pharmacyId).maybeSingle(),
@@ -27,8 +38,57 @@ async function refreshApplicationStatus(){
   (app?.rejection_reason?'<br><strong>Motivo:</strong> '+safe(app.rejection_reason):'')+
   (docs?.length?'<br><small>Documentos: '+docs.map(d=>safe(d.document_type)+': '+safe(d.status)+(d.reviewer_note?' ('+safe(d.reviewer_note)+')':'')).join(' · ')+'</small>':'');
 }
-async function showSession(session){if(!session){authPanel.classList.remove('hidden');companyPanel.classList.add('hidden');return;}authPanel.classList.add('hidden');companyPanel.classList.remove('hidden');try{await refreshApplicationStatus();}catch(err){message('#companyMessage',err.message||'Não foi possível consultar o estado da candidatura.');}}
-$('#authForm').addEventListener('submit',async e=>{e.preventDefault();const btn=$('#authSubmit');const email=$('#email').value.trim(),password=$('#password').value;if(!email){message('#authMessage','Introduza um e-mail válido.');return;}if(mode==='signup'&&password.length<8){message('#authMessage','A palavra-passe deve ter pelo menos 8 caracteres.');return;}if(mode==='signup'&&password!==$('#confirmPassword').value){message('#authMessage','As palavras-passe não coincidem. Confirme os dois campos.');return;}btn.disabled=true;message('#authMessage','A processar o pedido…',true);try{if(mode==='signup'){const full_name=$('#fullName').value.trim();const {data,error}=await sb.auth.signUp({email,password,options:{data:{full_name},emailRedirectTo:location.href}});if(error)throw error;if(!data.session){setMode('login');message('#authMessage','Conta criada. Consulte o seu e-mail e confirme o endereço antes de iniciar sessão. Se não receber a mensagem, verifique o spam.',true);return;}await showSession(data.session);}else{const {data,error}=await sb.auth.signInWithPassword({email,password});if(error)throw error;await showSession(data.session);}}catch(err){const raw=String(err?.message||'').toLowerCase();let friendly='Não foi possível concluir o pedido. Verifique os campos e tente novamente.';if(raw.includes('already registered')||raw.includes('already been registered'))friendly='Este e-mail já está registado. Escolha “Já tenho conta” para entrar ou recupere a palavra-passe.';else if(raw.includes('password'))friendly='A palavra-passe não cumpre os requisitos. Utilize pelo menos 8 caracteres.';else if(raw.includes('email'))friendly='Verifique o formato do e-mail e tente novamente.';else if(raw.includes('fetch')||raw.includes('network'))friendly='Sem ligação ao servidor. Verifique a Internet e tente novamente.';message('#authMessage',friendly);}finally{btn.disabled=false;}});
+async function showSession(session){
+ if(!session){authPanel.classList.remove('hidden');companyPanel.classList.add('hidden');return;}
+ if(mode==='login'){window.location.href='./index.html';return;}
+ authPanel.classList.add('hidden');companyPanel.classList.remove('hidden');
+ try{await refreshApplicationStatus();}catch(err){message('#companyMessage',err.message||'Não foi possível consultar o estado da candidatura.');}
+}
+async function sendRegistrationCode(){
+ if(authBusy)return;
+ const email=$('#email').value.trim().toLowerCase();
+ if(!$('#email').checkValidity()||!email){$('#email').reportValidity();message('#authMessage','Introduza um e-mail válido.');return;}
+ authBusy=true;
+ const btn=$('#authSubmit');btn.disabled=true;btn.textContent='A enviar…';
+ message('#authMessage','A preparar o código de seis dígitos…',true);
+ try{
+  const {error}=await sb.auth.signInWithOtp({email,options:{shouldCreateUser:mode==='signup'}});
+  if(error)throw error;
+  $('#registrationOtp').hidden=false;
+  $('#registrationCode').value='';
+  $('#registrationCode').focus();
+  message('#authMessage',mode==='signup'?'Enviámos um código para confirmar o e-mail e criar a conta.':'Enviámos um código para o e-mail indicado.',true);
+ }catch(err){
+  const raw=String(err?.message||'').toLowerCase();
+  let friendly='Não foi possível enviar o código. Verifique o e-mail e tente novamente.';
+  if(raw.includes('already registered')||raw.includes('already been registered'))friendly='Este e-mail já tem conta. Seleccione “Já tenho conta” para receber o código de acesso.';
+  else if(raw.includes('rate limit')||raw.includes('too many'))friendly='Foram solicitados muitos códigos. Aguarde alguns minutos antes de tentar novamente.';
+  else if(raw.includes('fetch')||raw.includes('network'))friendly='Sem ligação ao servidor. Verifique a Internet e tente novamente.';
+  message('#authMessage',friendly);
+ }finally{authBusy=false;btn.disabled=false;btn.textContent=mode==='signup'?'Enviar código de confirmação':'Enviar código de acesso';}
+}
+document.querySelectorAll('.tab').forEach(b=>b.addEventListener('click',()=>setMode(b.dataset.mode)));
+$('#authForm').addEventListener('submit',async e=>{e.preventDefault();await sendRegistrationCode();});
+$('#resendRegistrationCode').addEventListener('click',sendRegistrationCode);
+$('#registrationCode').addEventListener('input',()=>{$('#registrationCode').value=$('#registrationCode').value.replace(/\D/g,'').slice(0,6);});
+$('#verifyRegistrationCode').addEventListener('click',async()=>{
+ if(authBusy)return;
+ const email=$('#email').value.trim().toLowerCase(),token=$('#registrationCode').value.trim();
+ if(!/^\d{6}$/.test(token)){message('#authMessage','Introduza os seis dígitos recebidos no e-mail.');return;}
+ authBusy=true;const btn=$('#verifyRegistrationCode');btn.disabled=true;btn.textContent='A confirmar…';
+ message('#authMessage','A validar o código…',true);
+ try{
+  const {data,error}=await sb.auth.verifyOtp({email,token,type:'email'});
+  if(error)throw error;
+  if(!data?.session?.user?.id)throw new Error('O servidor não devolveu uma sessão válida. Solicite um novo código.');
+  await showSession(data.session);
+ }catch(err){
+  const raw=String(err?.message||'').toLowerCase();
+  let friendly='Código inválido ou expirado. Solicite outro código e tente novamente.';
+  if(raw.includes('expired')||raw.includes('invalid'))friendly='O código está inválido ou expirou. Solicite um novo código.';
+  message('#authMessage',friendly);
+ }finally{authBusy=false;btn.disabled=false;btn.textContent='Confirmar e continuar';}
+});
 $('#logout').addEventListener('click',async()=>{await sb.auth.signOut();await showSession(null);});
 $('#companyForm').addEventListener('submit',async e=>{e.preventDefault();const formElement=e.currentTarget;if(!(formElement instanceof HTMLFormElement)){message('#companyMessage','Não foi possível identificar o formulário. Actualize a página e tente novamente.');return;}const btn=$('#saveCompany');btn.disabled=true;message('#companyMessage','A guardar os dados da farmácia…');try{
  // Capturar o formulário antes do primeiro await: currentTarget deixa de estar disponível após o evento terminar.
