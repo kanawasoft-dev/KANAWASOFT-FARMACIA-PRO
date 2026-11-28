@@ -12,7 +12,7 @@ declare
  v_item jsonb; v_product record; v_batch record; v_rx public.prescriptions%rowtype;
  v_qty numeric(14,3); v_factor integer; v_base_qty numeric(14,3); v_remaining numeric(14,3);
  v_take numeric(14,3); v_line_qty numeric(14,3); v_line_total numeric(14,2); v_item_total numeric(14,2);
- v_remaining_total numeric(14,2); v_unit_type text; v_unit_price numeric(12,2);
+ v_remaining_total numeric(14,2); v_unit_type text; v_unit_price numeric(12,2); v_legacy_unit boolean;
  v_subtotal numeric(14,2):=0; v_total numeric(14,2);
  v_sale_id uuid:=gen_random_uuid(); v_sale_number text; v_cash_session_id uuid;
 begin
@@ -47,6 +47,7 @@ begin
    if coalesce(v_item->>'product_id','')='' then raise exception 'Produto inválido no carrinho.'; end if;
    v_qty:=nullif(v_item->>'quantity','')::numeric;
    if coalesce(v_qty,0)<=0 then raise exception 'A quantidade deve ser superior a zero.'; end if;
+   v_legacy_unit:=nullif(v_item->>'sale_unit_type','') is null;
    v_unit_type:=upper(coalesce(nullif(v_item->>'sale_unit_type',''),'UNIT'));
    select p.id,p.name,p.sale_price,p.blister_sale_price,p.unit_sale_price,p.requires_prescription,
           p.is_psychotropic,p.units_per_box,p.blisters_per_box
@@ -54,7 +55,11 @@ begin
      where p.id=(v_item->>'product_id')::uuid and p.pharmacy_id=p_pharmacy_id and p.active=true for share;
    if not found then raise exception 'Produto não encontrado ou inactivo.'; end if;
 
-   if v_unit_type='BOX' then
+   if v_legacy_unit then
+     v_factor:=1; v_unit_price:=coalesce(v_product.unit_sale_price,v_product.sale_price);
+   elsif v_legacy_unit then
+     v_factor:=1; v_unit_price:=coalesce(v_product.unit_sale_price,v_product.sale_price);
+   elsif v_unit_type='BOX' then
      v_factor:=v_product.units_per_box; v_unit_price:=v_product.sale_price;
    elsif v_unit_type='BLISTER' then
      v_factor:=v_product.units_per_box/v_product.blisters_per_box; v_unit_price:=v_product.blister_sale_price;
@@ -162,3 +167,22 @@ revoke all on function public.complete_pharmacy_sale(uuid,jsonb,text,numeric,num
 grant execute on function public.complete_pharmacy_sale(uuid,jsonb,text,numeric,numeric,uuid,uuid,text) to authenticated;
 comment on function public.complete_pharmacy_sale(uuid,jsonb,text,numeric,numeric,uuid,uuid,text)
  is 'Venda atómica, validação farmacêutica, fraccionamento, FEFO estrito e stock em unidade-base.';
+
+-- Fecha a transição: os novos registos passam a exigir a unidade-base calculada.
+-- A compatibilidade com o POS antigo é preservada pelo fallback UNIT no JSON.
+update public.sale_items
+set base_units_deducted=quantity
+where base_units_deducted is null or base_units_deducted=0;
+
+alter table public.sale_items
+  alter column base_units_deducted set not null,
+  alter column base_units_deducted drop default,
+  alter column sale_unit_type set default 'BOX';
+
+do $
+begin
+  if not exists (select 1 from pg_constraint where conname='sale_items_base_units_positive_ck' and conrelid='public.sale_items'::regclass) then
+    alter table public.sale_items add constraint sale_items_base_units_positive_ck check (base_units_deducted > 0);
+  end if;
+end $;
+
