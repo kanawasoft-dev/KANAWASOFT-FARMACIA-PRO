@@ -262,7 +262,7 @@
       if (authInProgress) return;
       const email = emailInput.value.trim().toLowerCase();
       const token = codeInput.value.trim();
-      if (!/^\\d{6}$/.test(token)) {
+      if (!/^\d{6}$/.test(token)) {
         message('Introduza os seis dígitos recebidos no seu e-mail.');
         codeInput.focus();
         return;
@@ -285,7 +285,7 @@
     });
 
     codeInput.addEventListener('input', () => {
-      codeInput.value = codeInput.value.replace(/\\D/g, '').slice(0, 6);
+      codeInput.value = codeInput.value.replace(/\D/g, '').slice(0, 6);
     });
 
     // Não fazer consultas à base de dados dentro do callback Auth.
