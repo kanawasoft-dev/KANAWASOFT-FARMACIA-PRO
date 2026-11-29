@@ -198,3 +198,18 @@ html[data-theme="dark"] th{background:#172940}
 html[data-theme="dark"] .quick-action{border-color:#354b63}
 html[data-theme="dark"] .btn-primary{background:linear-gradient(135deg,#20866b,#17634f)}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
+
+/* POS: pesquisa rápida, leitura EAN e talão térmico */
+.pos-panel{margin-bottom:18px}
+.pos-form-grid{padding-top:8px}
+.pos-search-results{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:8px;margin-top:8px}
+.pos-result{display:flex;flex-direction:column;gap:3px;text-align:left;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--surface,#fff);color:inherit;cursor:pointer}
+.pos-result:hover{border-color:#23836a;background:#f3faf6}
+.pos-result small,.pos-muted{display:block;color:var(--muted,#718078);font-size:11px}
+.pos-no-results{padding:10px;color:var(--muted,#718078);font-size:12px}
+.pos-product-info{padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:rgba(35,131,106,.045)}
+.pos-product-facts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px 16px;margin-top:9px;font-size:12px;color:var(--muted,#718078)}
+.pos-checkout{align-items:center;margin:18px 0 0}
+.pos-last-sale{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-top:16px}
+.pos-last-sale p{margin:5px 0 0;color:var(--muted,#718078);font-size:13px}
+@media(max-width:600px){.pos-product-facts{grid-template-columns:1fr}.pos-last-sale{align-items:stretch;flex-direction:column}.pos-last-sale .btn{width:100%}}
