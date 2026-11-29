@@ -254,7 +254,15 @@
     $("#posSearchResults")?.querySelectorAll("[data-pos-pick]").forEach(b=>b.onclick=()=>{$("#posProduct").value=b.dataset.posPick;updatePosProductInfo();$("#posSearch").value="";$("#posSearchResults").innerHTML="";});
     if($("#posProduct"))$("#posProduct").onchange=updatePosProductInfo;
     if($("#posAdd"))$("#posAdd").onclick=addPosItem;
-    if($("#printPosReceipt"))$("#printPosReceipt").onclick=printPosReceipt;\n    if($("#purchaseAdd"))$("#purchaseAdd").onclick=addPurchaseItem;\n    if($("#purchaseReceive"))$("#purchaseReceive").onclick=receivePurchase;\n    if($("#openCashShift"))$("#openCashShift").onclick=openCashShift;\n    if($("#closeCashShift"))$("#closeCashShift").onclick=closeCashShift;\n    document.querySelectorAll("[data-remove-purchase]").forEach(b=>b.onclick=()=>{state.purchaseCart.splice(Number(b.dataset.removePurchase),1);render();});\n    if($("#posCheckout"))$("#posCheckout").onclick=checkoutPos;\n    document.querySelectorAll("[data-remove-cart]").forEach(b=>b.onclick=()=>{state.cart=state.cart.filter(x=>x.product_id!==b.dataset.removeCart);render();});\n    if($("#printReport"))$("#printReport").onclick=()=>window.print();
+    if($("#printPosReceipt"))$("#printPosReceipt").onclick=printPosReceipt;
+    if($("#purchaseAdd"))$("#purchaseAdd").onclick=addPurchaseItem;
+    if($("#purchaseReceive"))$("#purchaseReceive").onclick=receivePurchase;
+    if($("#openCashShift"))$("#openCashShift").onclick=openCashShift;
+    if($("#closeCashShift"))$("#closeCashShift").onclick=closeCashShift;
+    document.querySelectorAll("[data-remove-purchase]").forEach(b=>b.onclick=()=>{state.purchaseCart.splice(Number(b.dataset.removePurchase),1);render();});
+    if($("#posCheckout"))$("#posCheckout").onclick=checkoutPos;
+    document.querySelectorAll("[data-remove-cart]").forEach(b=>b.onclick=()=>{state.cart=state.cart.filter(x=>x.product_id!==b.dataset.removeCart);render();});
+    if($("#printReport"))$("#printReport").onclick=()=>window.print();
     if($("#openCash"))$("#openCash").onclick=openCash;
     if($("#settingsForm"))$("#settingsForm").onsubmit=saveSettings;
   }
