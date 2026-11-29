@@ -119,6 +119,8 @@
   function updatePosProductInfo(){
     const id=$("#posProduct")?.value, p=(state.data.products||[]).find(x=>x.id===id), target=$("#posProductInfo");
     if(!target)return;
+    const quantityLabel=document.querySelector('label[for="posQuantity"]');
+    if(quantityLabel)quantityLabel.textContent="Quantidade ("+(p?.unit||"unidade")+")";
     if(!p){target.innerHTML='<div class="pos-product-info">Seleccione um produto para consultar a ficha disponível.</div>';return;}
     target.innerHTML='<div class="pos-product-info"><b>'+esc(p.name)+'</b><div class="pos-product-facts"><span>Princípio activo: '+esc(p.generic_name||"Não indicado")+'</span><span>Categoria: '+esc(p.category||"—")+'</span><span>Unidade: '+esc(p.unit||"unidade")+'</span><span>EAN / SKU: '+esc(p.barcode||p.sku||"—")+'</span><span>Stock disponível: '+availableStock(p.id)+'</span><span>Receita obrigatória: '+(p.requires_prescription?"Sim":"Não")+'</span></div></div>';
   }
@@ -127,7 +129,7 @@
     const w=window.open("","_blank","width=420,height=720");
     if(!w){toast("Permita a abertura da janela para imprimir o talão.");return;}
     const itemRows=sale.items.map(i=>'<tr><td>'+esc(i.name)+'</td><td>'+i.quantity+'</td><td>'+money(i.unit_price*i.quantity)+'</td></tr>').join("");
-    w.document.write('<!doctype html><html lang="pt"><head><meta charset="utf-8"><title>Talão '+esc(sale.sale_number)+'</title><style>@page{size:80mm auto;margin:4mm}*{box-sizing:border-box}body{font:12px/1.4 Arial,sans-serif;color:#111;width:72mm;margin:0 auto}h2,p{margin:4px 0;text-align:center}.center{text-align:center}.line{border-top:1px dashed #555;margin:8px 0}table{width:100%;border-collapse:collapse}td{padding:4px 0;vertical-align:top}td:last-child{text-align:right}.total{font-size:16px;font-weight:bold;text-align:right;margin-top:8px}.small{font-size:10px}.no-fiscal{font-weight:bold;text-align:center;margin-top:12px}</style></head><body><h2>'+esc(state.profile?.name||"Farmácia")+'</h2><p class="small">'+esc(state.profile?.nif||"")+'</p><div class="line"></div><p>Venda: '+esc(sale.sale_number)+'</p><p>'+esc(new Date(sale.created_at).toLocaleString("pt-AO"))+'</p><p>Cliente: '+esc(sale.customer_name||"Consumidor final")+'</p>'+(sale.prescription_number?'<p>Receita: '+esc(sale.prescription_number)+'</p>':'')+'<div class="line"></div><table>'+itemRows+'</table><div class="line"></div><p>Subtotal: '+money(sale.subtotal)+'</p><p>Desconto: '+money(sale.discount)+'</p><p>Imposto informado: '+money(sale.tax)+'</p><div class="total">TOTAL: '+money(sale.total)+'</div><p>Pagamento: '+esc(sale.payment_method)+'</p><div class="no-fiscal">TALÃO DE VENDA — NÃO É FACTURA FISCAL</div><p class="center small">KANAWA SOFT · FARMÁCIA PRO</p><script>window.onload=()=>window.print();<\/script></body></html>');
+    w.document.write('<!doctype html><html lang="pt"><head><meta charset="utf-8"><title>Talão '+esc(sale.sale_number)+'</title><style>@page{size:80mm auto;margin:4mm}*{box-sizing:border-box}body{font:12px/1.4 Arial,sans-serif;color:#111;width:72mm;margin:0 auto}h2,p{margin:4px 0;text-align:center}.center{text-align:center}.line{border-top:1px dashed #555;margin:8px 0}table{width:100%;border-collapse:collapse}td{padding:4px 0;vertical-align:top}td:last-child{text-align:right}.total{font-size:16px;font-weight:bold;text-align:right;margin-top:8px}.small{font-size:10px}.no-fiscal{font-weight:bold;text-align:center;margin-top:12px}</style></head><body><h2>'+esc(state.profile?.name||"Farmácia")+'</h2><p class="small">'+esc(state.profile?.nif||"")+'</p><div class="line"></div><p>Venda: '+esc(sale.sale_number)+'</p><p>'+esc(new Date(sale.created_at).toLocaleString("pt-AO"))+'</p><p>Cliente: '+esc(sale.customer_name||"Consumidor final")+'</p>'+(sale.prescription_number?'<p>Receita: '+esc(sale.prescription_number)+'</p><p>Prescritor: '+esc(sale.prescriber_name||"Não indicado")+'</p>':'')+'<div class="line"></div><table>'+itemRows+'</table><div class="line"></div><p>Subtotal: '+money(sale.subtotal)+'</p><p>Desconto: '+money(sale.discount)+'</p><p>Imposto informado: '+money(sale.tax)+'</p><div class="total">TOTAL: '+money(sale.total)+'</div><p>Pagamento: '+esc(sale.payment_method)+'</p><div class="no-fiscal">TALÃO DE VENDA — NÃO É FACTURA FISCAL</div><p class="center small">KANAWA SOFT · FARMÁCIA PRO</p><script>window.onload=()=>window.print();<\/script></body></html>');
     w.document.close();
   }
   async function addPosItem(){
@@ -143,6 +145,8 @@
     if(!state.cart.length)return;
     const selectedCustomer=$("#posCustomer")?.value||null;
     const selectedPrescription=$("#posPrescription")?.value||null;
+    const selectedPrescriptionRow=(state.data.prescriptions||[]).find(r=>r.id===selectedPrescription);
+    if(selectedPrescriptionRow?.customer_id&&selectedCustomer&&selectedPrescriptionRow.customer_id!==selectedCustomer){toast("A receita seleccionada pertence a outro cliente.");return;}
     const payload={p_pharmacy_id:pharmacyId,p_items:state.cart.map(item=>({product_id:item.product_id,quantity:Number(item.quantity)})),
       p_payment_method:$("#posPayment").value,p_discount:Number($("#posDiscount").value||0),
       p_tax:Number($("#posTax").value||0),p_customer_id:selectedCustomer,p_prescription_id:selectedPrescription};
@@ -153,10 +157,10 @@
         return {name:p?.name||"Produto",quantity:item.quantity,unit_price:Number(p?.sale_price||0)};
       });
       const customerName=(state.data.customers||[]).find(c=>c.id===selectedCustomer)?.full_name||"";
-      const prescription=(state.data.prescriptions||[]).find(r=>r.id===selectedPrescription);
+      const prescription=selectedPrescriptionRow;
       const {data,error}=await sb.rpc("complete_pharmacy_sale",payload);
       if(error)throw error;
-      state.lastSale={...data,items:receiptItems,customer_name:customerName,prescription_number:prescription?.prescription_number||"",payment_method:payload.p_payment_method,created_at:new Date().toISOString()};
+      state.lastSale={...data,items:receiptItems,customer_name:customerName,prescription_number:prescription?.prescription_number||"",prescriber_name:prescription?.prescriber_name||"",payment_method:payload.p_payment_method,created_at:new Date().toISOString()};
       state.cart=[];
       await refresh();
       toast("Venda "+data.sale_number+" concluída. Total: "+money(data.total));
@@ -247,8 +251,9 @@
       const term=posSearch.value.trim().toLocaleLowerCase("pt-AO");
       const all=(state.data.products||[]).filter(p=>p.active);
       const exact=all.find(p=>[p.barcode,p.sku].some(v=>String(v||"").toLocaleLowerCase("pt-AO")===term));
-      const match=exact||all.find(p=>[p.name,p.generic_name].some(v=>String(v||"").toLocaleLowerCase("pt-AO").includes(term)));
-      if(!match){toast("Código ou produto não encontrado.");return;}
+      const nameMatches=all.filter(p=>[p.name,p.generic_name].some(v=>String(v||"").toLocaleLowerCase("pt-AO").includes(term)));
+      const match=exact||(nameMatches.length===1?nameMatches[0]:null);
+      if(!match){toast(nameMatches.length>1?"Existem vários produtos semelhantes. Seleccione um resultado.":"Código ou produto não encontrado.");return;}
       $("#posProduct").value=match.id;updatePosProductInfo();addPosItem();posSearch.value="";$("#posSearchResults").innerHTML="";
     };
     $("#posSearchResults")?.querySelectorAll("[data-pos-pick]").forEach(b=>b.onclick=()=>{$("#posProduct").value=b.dataset.posPick;updatePosProductInfo();$("#posSearch").value="";$("#posSearchResults").innerHTML="";});
