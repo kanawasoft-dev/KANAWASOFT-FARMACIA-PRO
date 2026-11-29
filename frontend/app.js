@@ -9,7 +9,7 @@
   const pharmacyId=ctx.pharmacy_id, role=ctx.role, pharmacy=ctx.pharmacies;
   const currency=new Intl.NumberFormat("pt-AO",{style:"currency",currency:pharmacy.currency_code||"AOA",maximumFractionDigits:0});
   const money=v=>currency.format(Number(v)||0), date=v=>v?new Date(v).toLocaleDateString("pt-AO"):"—";
-  const state={page:"dashboard",data:{},profile:null,loading:false,cart:[],purchaseCart:[]};
+  const state={page:"dashboard",data:{},profile:null,loading:false,cart:[],purchaseCart:[],lastSale:null};
   const modules=[
     ["dashboard","▦","Painel"],["sales","▣","Vendas / POS"],["products","▤","Medicamentos"],["stock","▥","Stock"],
     ["batches","◷","Lotes e validade"],["purchases","⇩","Compras"],["suppliers","♧","Fornecedores"],["customers","♙","Clientes"],
@@ -92,14 +92,43 @@
   }
   function posPage(){
     const products=(state.data.products||[]).filter(p=>p.active);
+    const customers=state.data.customers||[];
+    const prescriptions=(state.data.prescriptions||[]).filter(r=>["registered","partially_dispensed"].includes(r.status));
     const rows=state.cart.map(item=>{
       const p=products.find(x=>x.id===item.product_id);
-      return p?'<tr><td>'+esc(p.name)+'</td><td>'+item.quantity+'</td><td>'+money(p.sale_price)+'</td><td>'+money(p.sale_price*item.quantity)+'</td><td><button class="mini-btn" data-remove-cart="'+p.id+'">Remover</button></td></tr>':'';
+      return p?'<tr><td><b>'+esc(p.name)+'</b><small class="pos-muted">'+esc(p.generic_name||p.sku||"")+'</small></td><td>'+item.quantity+' '+esc(p.unit||"unidade")+'</td><td>'+money(p.sale_price)+'</td><td>'+money(p.sale_price*item.quantity)+'</td><td><button class="mini-btn" data-remove-cart="'+p.id+'">Remover</button></td></tr>':'';
     }).join('');
     const total=state.cart.reduce((n,item)=>{const p=products.find(x=>x.id===item.product_id);return n+(p?Number(p.sale_price)*item.quantity:0);},0);
-    return head("Ponto de venda (POS)","Registe vendas com cálculo de preço no servidor e baixa automática de stock por validade.")+
-      '<section class="panel"><div class="form-grid"><div class="field"><label>Medicamento / produto</label><select id="posProduct"><option value="">Seleccione um produto</option>'+products.map(p=>'<option value="'+p.id+'">'+esc(p.name)+' · '+money(p.sale_price)+' · Stock disponível: '+availableStock(p.id)+'</option>').join('')+'</select></div><div class="field"><label>Quantidade</label><input id="posQuantity" type="number" min="0.001" step="0.001" value="1"></div><div class="field"><label>Pagamento</label><select id="posPayment"><option value="cash">Numerário</option><option value="card">Cartão</option><option value="transfer">Transferência</option><option value="multicaixa_express">Multicaixa Express</option><option value="other">Outro</option></select></div><div class="field"><label>Desconto (Kz)</label><input id="posDiscount" type="number" min="0" step="0.01" value="0"></div><div class="field"><label>Imposto (Kz)</label><input id="posTax" type="number" min="0" step="0.01" value="0"></div><div class="field"><label>ID da receita (se aplicável)</label><input id="posPrescription" type="text" placeholder="UUID da receita médica"></div><div class="field full"><button class="btn btn-light" id="posAdd">Adicionar ao carrinho</button></div></div></section>'+
-      '<section class="panel"><div class="panel-head"><h3>Carrinho</h3><span class="panel-sub">'+state.cart.length+' linha(s)</span></div><div class="table-wrap"><table><thead><tr><th>Produto</th><th>Qtd.</th><th>Preço unit.</th><th>Total</th><th></th></tr></thead><tbody>'+ (rows||'<tr><td colspan="5" class="empty">Carrinho vazio.</td></tr>')+'</tbody></table></div><div class="page-head"><div><h2>Total estimado: '+money(total)+'</h2><p>O total definitivo será recalculado no PostgreSQL.</p></div><button class="btn btn-primary" id="posCheckout" '+(!state.cart.length?'disabled':'')+'>Finalizar venda</button></div></section>';
+    const last=state.lastSale;
+    return head("Ponto de venda (POS)","Pesquisa por nome, princípio activo, SKU ou EAN. A venda e a baixa FEFO são confirmadas no PostgreSQL.")+
+      '<section class="panel pos-panel"><div class="panel-head"><div><h3>Adicionar produto</h3><span class="panel-sub">O leitor de código de barras funciona como teclado: leia o código e prima Enter.</span></div></div>'+
+      '<div class="form-grid pos-form-grid">'+
+      '<div class="field full"><label for="posSearch">Pesquisar / ler código de barras (EAN)</label><input id="posSearch" type="search" autocomplete="off" placeholder="Nome, princípio activo, SKU ou código de barras…"><div id="posSearchResults" class="pos-search-results" aria-live="polite"></div></div>'+
+      '<div class="field"><label for="posProduct">Medicamento / produto</label><select id="posProduct"><option value="">Seleccione um produto</option>'+products.map(p=>'<option value="'+p.id+'">'+esc(p.name)+' · '+esc(p.barcode||p.sku||"Sem código")+' · '+money(p.sale_price)+'</option>').join('')+'</select></div>'+
+      '<div class="field"><label for="posQuantity">Quantidade ('+esc("unidade")+' / '+esc("unid. cadastrada") +')</label><input id="posQuantity" type="number" min="0.001" step="0.001" value="1"></div>'+
+      '<div class="field"><label for="posPayment">Pagamento</label><select id="posPayment"><option value="cash">Numerário</option><option value="card">Cartão</option><option value="transfer">Transferência</option><option value="multicaixa_express">Multicaixa Express</option><option value="other">Outro</option></select></div>'+
+      '<div class="field"><label for="posCustomer">Cliente</label><select id="posCustomer"><option value="">Venda sem cliente identificado</option>'+customers.map(c=>'<option value="'+c.id+'">'+esc(c.full_name)+'</option>').join('')+'</select></div>'+
+      '<div class="field"><label for="posPrescription">Receita médica</label><select id="posPrescription"><option value="">Sem receita associada</option>'+prescriptions.map(r=>'<option value="'+r.id+'">'+esc(r.prescription_number)+' · '+esc(r.patient_name)+' · '+esc(r.prescriber_name||"Prescritor não indicado")+'</option>').join('')+'</select></div>'+
+      '<div class="field"><label for="posDiscount">Desconto (Kz)</label><input id="posDiscount" type="number" min="0" step="0.01" value="0"></div>'+
+      '<div class="field"><label for="posTax">Imposto informado (Kz)</label><input id="posTax" type="number" min="0" step="0.01" value="0"><small>Não representa cálculo fiscal automático nem factura fiscal.</small></div>'+
+      '<div class="field full" id="posProductInfo"><div class="pos-product-info">Seleccione um produto para consultar a ficha disponível.</div></div>'+
+      '<div class="field full"><button class="btn btn-light" id="posAdd" type="button">＋ Adicionar ao carrinho</button></div></div></section>'+
+      '<section class="panel"><div class="panel-head"><h3>Carrinho</h3><span class="panel-sub">'+state.cart.length+' linha(s)</span></div><div class="table-wrap"><table><thead><tr><th>Produto</th><th>Qtd.</th><th>Preço unit.</th><th>Total</th><th></th></tr></thead><tbody>'+ (rows||'<tr><td colspan="5" class="empty">Carrinho vazio.</td></tr>')+'</tbody></table></div><div class="page-head pos-checkout"><div><h2>Total estimado: '+money(total)+'</h2><p>O total definitivo será recalculado no PostgreSQL.</p></div><button class="btn btn-primary" id="posCheckout" '+(!state.cart.length?'disabled':'')+'>Finalizar venda</button></div></section>'+
+      (last?'<section class="panel pos-last-sale"><div><b>Última venda concluída: '+esc(last.sale_number)+'</b><p>'+money(last.total)+' · Talão de venda (não fiscal)</p></div><button class="btn btn-light" id="printPosReceipt" type="button">Imprimir talão térmico</button></section>':'');
+  }
+  function updatePosProductInfo(){
+    const id=$("#posProduct")?.value, p=(state.data.products||[]).find(x=>x.id===id), target=$("#posProductInfo");
+    if(!target)return;
+    if(!p){target.innerHTML='<div class="pos-product-info">Seleccione um produto para consultar a ficha disponível.</div>';return;}
+    target.innerHTML='<div class="pos-product-info"><b>'+esc(p.name)+'</b><div class="pos-product-facts"><span>Princípio activo: '+esc(p.generic_name||"Não indicado")+'</span><span>Categoria: '+esc(p.category||"—")+'</span><span>Unidade: '+esc(p.unit||"unidade")+'</span><span>EAN / SKU: '+esc(p.barcode||p.sku||"—")+'</span><span>Stock disponível: '+availableStock(p.id)+'</span><span>Receita obrigatória: '+(p.requires_prescription?"Sim":"Não")+'</span></div></div>';
+  }
+  function printPosReceipt(){
+    const sale=state.lastSale;if(!sale)return;
+    const w=window.open("","_blank","width=420,height=720");
+    if(!w){toast("Permita a abertura da janela para imprimir o talão.");return;}
+    const itemRows=sale.items.map(i=>'<tr><td>'+esc(i.name)+'</td><td>'+i.quantity+'</td><td>'+money(i.unit_price*i.quantity)+'</td></tr>').join("");
+    w.document.write('<!doctype html><html lang="pt"><head><meta charset="utf-8"><title>Talão '+esc(sale.sale_number)+'</title><style>@page{size:80mm auto;margin:4mm}*{box-sizing:border-box}body{font:12px/1.4 Arial,sans-serif;color:#111;width:72mm;margin:0 auto}h2,p{margin:4px 0;text-align:center}.center{text-align:center}.line{border-top:1px dashed #555;margin:8px 0}table{width:100%;border-collapse:collapse}td{padding:4px 0;vertical-align:top}td:last-child{text-align:right}.total{font-size:16px;font-weight:bold;text-align:right;margin-top:8px}.small{font-size:10px}.no-fiscal{font-weight:bold;text-align:center;margin-top:12px}</style></head><body><h2>'+esc(state.profile?.name||"Farmácia")+'</h2><p class="small">'+esc(state.profile?.nif||"")+'</p><div class="line"></div><p>Venda: '+esc(sale.sale_number)+'</p><p>'+esc(new Date(sale.created_at).toLocaleString("pt-AO"))+'</p><p>Cliente: '+esc(sale.customer_name||"Consumidor final")+'</p>'+(sale.prescription_number?'<p>Receita: '+esc(sale.prescription_number)+'</p>':'')+'<div class="line"></div><table>'+itemRows+'</table><div class="line"></div><p>Subtotal: '+money(sale.subtotal)+'</p><p>Desconto: '+money(sale.discount)+'</p><p>Imposto informado: '+money(sale.tax)+'</p><div class="total">TOTAL: '+money(sale.total)+'</div><p>Pagamento: '+esc(sale.payment_method)+'</p><div class="no-fiscal">TALÃO DE VENDA — NÃO É FACTURA FISCAL</div><p class="center small">KANAWA SOFT · FARMÁCIA PRO</p><script>window.onload=()=>window.print();<\/script></body></html>');
+    w.document.close();
   }
   async function addPosItem(){
     const id=$("#posProduct").value,qty=Number($("#posQuantity").value);
@@ -112,13 +141,22 @@
   }
   async function checkoutPos(){
     if(!state.cart.length)return;
-    const payload={p_pharmacy_id:pharmacyId,p_items:state.cart,p_payment_method:$("#posPayment").value,
-      p_discount:Number($("#posDiscount").value||0),p_tax:Number($("#posTax").value||0),
-      p_prescription_id:$("#posPrescription").value.trim()||null};
+    const selectedCustomer=$("#posCustomer")?.value||null;
+    const selectedPrescription=$("#posPrescription")?.value||null;
+    const payload={p_pharmacy_id:pharmacyId,p_items:state.cart.map(item=>({product_id:item.product_id,quantity:Number(item.quantity)})),
+      p_payment_method:$("#posPayment").value,p_discount:Number($("#posDiscount").value||0),
+      p_tax:Number($("#posTax").value||0),p_customer_id:selectedCustomer,p_prescription_id:selectedPrescription};
     const button=$("#posCheckout");if(button)button.disabled=true;
     try{
+      const receiptItems=state.cart.map(item=>{
+        const p=(state.data.products||[]).find(x=>x.id===item.product_id);
+        return {name:p?.name||"Produto",quantity:item.quantity,unit_price:Number(p?.sale_price||0)};
+      });
+      const customerName=(state.data.customers||[]).find(c=>c.id===selectedCustomer)?.full_name||"";
+      const prescription=(state.data.prescriptions||[]).find(r=>r.id===selectedPrescription);
       const {data,error}=await sb.rpc("complete_pharmacy_sale",payload);
       if(error)throw error;
+      state.lastSale={...data,items:receiptItems,customer_name:customerName,prescription_number:prescription?.prescription_number||"",payment_method:payload.p_payment_method,created_at:new Date().toISOString()};
       state.cart=[];
       await refresh();
       toast("Venda "+data.sale_number+" concluída. Total: "+money(data.total));
@@ -196,7 +234,27 @@
     $("#content").querySelectorAll("[data-go]").forEach(b=>b.onclick=()=>go(b.dataset.go));
     const add=$("#addRecord");if(add)add.onclick=()=>openForm(state.page);
     const search=$("#tableSearch");if(search)search.oninput=()=>{const term=search.value.toLowerCase();const c=cfg[state.page];const rows=getRows(state.page).filter(r=>Object.values(r).join(" ").toLowerCase().includes(term));$("#tableBody").innerHTML=rows.map(r=>`<tr>${c.cols.map(([k])=>`<td>${fmtCell(k,r[k])}</td>`).join("")}</tr>`).join("")||`<tr><td colspan="${c.cols.length}" class="empty">Sem resultados.</td></tr>`;};
-    if($("#posAdd"))$("#posAdd").onclick=addPosItem;\n    if($("#purchaseAdd"))$("#purchaseAdd").onclick=addPurchaseItem;\n    if($("#purchaseReceive"))$("#purchaseReceive").onclick=receivePurchase;\n    if($("#openCashShift"))$("#openCashShift").onclick=openCashShift;\n    if($("#closeCashShift"))$("#closeCashShift").onclick=closeCashShift;\n    document.querySelectorAll("[data-remove-purchase]").forEach(b=>b.onclick=()=>{state.purchaseCart.splice(Number(b.dataset.removePurchase),1);render();});\n    if($("#posCheckout"))$("#posCheckout").onclick=checkoutPos;\n    document.querySelectorAll("[data-remove-cart]").forEach(b=>b.onclick=()=>{state.cart=state.cart.filter(x=>x.product_id!==b.dataset.removeCart);render();});\n    if($("#printReport"))$("#printReport").onclick=()=>window.print();
+    const posSearch=$("#posSearch");
+    if(posSearch)posSearch.oninput=()=>{
+      const term=posSearch.value.trim().toLocaleLowerCase("pt-AO");
+      const matches=(state.data.products||[]).filter(p=>p.active&&[p.name,p.generic_name,p.sku,p.barcode].some(v=>String(v||"").toLocaleLowerCase("pt-AO").includes(term))).slice(0,8);
+      const box=$("#posSearchResults");
+      if(box)box.innerHTML=term?matches.map(p=>'<button type="button" class="pos-result" data-pos-pick="'+p.id+'"><b>'+esc(p.name)+'</b><small>'+esc(p.generic_name||"")+' · '+esc(p.barcode||p.sku||"")+'</small></button>').join("")||'<div class="pos-no-results">Nenhum produto encontrado.</div>':"";
+    };
+    if(posSearch)posSearch.onkeydown=e=>{
+      if(e.key!=="Enter")return;
+      e.preventDefault();
+      const term=posSearch.value.trim().toLocaleLowerCase("pt-AO");
+      const all=(state.data.products||[]).filter(p=>p.active);
+      const exact=all.find(p=>[p.barcode,p.sku].some(v=>String(v||"").toLocaleLowerCase("pt-AO")===term));
+      const match=exact||all.find(p=>[p.name,p.generic_name].some(v=>String(v||"").toLocaleLowerCase("pt-AO").includes(term)));
+      if(!match){toast("Código ou produto não encontrado.");return;}
+      $("#posProduct").value=match.id;updatePosProductInfo();addPosItem();posSearch.value="";$("#posSearchResults").innerHTML="";
+    };
+    $("#posSearchResults")?.querySelectorAll("[data-pos-pick]").forEach(b=>b.onclick=()=>{$("#posProduct").value=b.dataset.posPick;updatePosProductInfo();$("#posSearch").value="";$("#posSearchResults").innerHTML="";});
+    if($("#posProduct"))$("#posProduct").onchange=updatePosProductInfo;
+    if($("#posAdd"))$("#posAdd").onclick=addPosItem;
+    if($("#printPosReceipt"))$("#printPosReceipt").onclick=printPosReceipt;\n    if($("#purchaseAdd"))$("#purchaseAdd").onclick=addPurchaseItem;\n    if($("#purchaseReceive"))$("#purchaseReceive").onclick=receivePurchase;\n    if($("#openCashShift"))$("#openCashShift").onclick=openCashShift;\n    if($("#closeCashShift"))$("#closeCashShift").onclick=closeCashShift;\n    document.querySelectorAll("[data-remove-purchase]").forEach(b=>b.onclick=()=>{state.purchaseCart.splice(Number(b.dataset.removePurchase),1);render();});\n    if($("#posCheckout"))$("#posCheckout").onclick=checkoutPos;\n    document.querySelectorAll("[data-remove-cart]").forEach(b=>b.onclick=()=>{state.cart=state.cart.filter(x=>x.product_id!==b.dataset.removeCart);render();});\n    if($("#printReport"))$("#printReport").onclick=()=>window.print();
     if($("#openCash"))$("#openCash").onclick=openCash;
     if($("#settingsForm"))$("#settingsForm").onsubmit=saveSettings;
   }
