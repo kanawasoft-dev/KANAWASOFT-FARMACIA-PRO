@@ -28,6 +28,28 @@
     finance:{table:"finance_entries",title:"Finanças",desc:"Receitas e despesas da farmácia.",fields:[["entry_type","Tipo","select",1,["income","expense"]],["category","Categoria","text"],["description","Descrição","text",1],["amount","Valor (Kz)","number",1],["reference","Referência","text"],["entry_date","Data","date",1]],cols:[["entry_type","Tipo"],["description","Descrição"],["category","Categoria"],["amount","Valor"],["entry_date","Data"]]},
     employees:{table:"employees",title:"Funcionários",desc:"Cadastro da equipa e funções.",fields:[["full_name","Nome completo","text",1],["job_title","Função","text",1],["phone","Telefone","tel"],["email","E-mail","email"],["status","Estado","select",1,["active","inactive"]]],cols:[["full_name","Funcionário"],["job_title","Função"],["phone","Telefone"],["email","E-mail"],["status","Estado"]]}
   };
+  // Permissões de interface por função. O RLS e as RPCs no PostgreSQL continuam a ser a autoridade final.
+  const rolePages={
+    pharmacy_owner:modules.map(x=>x[0]),
+    pharmacy_admin:modules.map(x=>x[0]),
+    pharmacist:["dashboard","sales","products","stock","batches","suppliers","customers","prescriptions","cash","reports"],
+    pharmacy_technician:["dashboard","products","stock","batches"],
+    cashier:["dashboard","sales","customers","cash"],
+    stock_manager:["dashboard","products","stock","batches","purchases","suppliers","reports"],
+    accountant:["dashboard","purchases","suppliers","finance","cash","reports"]
+  };
+  const createRoles={
+    products:["pharmacy_owner","pharmacy_admin","pharmacist","stock_manager"],
+    suppliers:["pharmacy_owner","pharmacy_admin","stock_manager","accountant"],
+    customers:["pharmacy_owner","pharmacy_admin","pharmacist","cashier"],
+    batches:["pharmacy_owner","pharmacy_admin","pharmacist","stock_manager"],
+    stock:["pharmacy_owner","pharmacy_admin","pharmacist","stock_manager"],
+    prescriptions:["pharmacy_owner","pharmacy_admin","pharmacist"],
+    finance:["pharmacy_owner","pharmacy_admin","accountant"],
+    employees:["pharmacy_owner","pharmacy_admin"]
+  };
+  const canAccess=id=>id==="dashboard"||(rolePages[role]||[]).includes(id);
+  const canCreate=id=>(createRoles[id]||[]).includes(role);
   const toast=m=>{const e=document.createElement("div");e.className="toast";e.textContent=m;$("#toastRegion").append(e);setTimeout(()=>e.remove(),3500);};
   const head=(t,d,action="")=>`<div class="page-head"><div><div class="eyebrow">KANAWA SOFT · FARMÁCIA PRO</div><h1>${esc(t)}</h1><p>${esc(d)}</p></div>${action}</div>`;
   const stat=(l,v,n)=>`<div class="stat-card"><div class="stat-top"><span>${l}</span></div><div class="stat-value">${v}</div><div class="stat-note">${n}</div></div>`;
@@ -61,7 +83,7 @@
   }
   function tablePage(id){
     const c=cfg[id],rows=getRows(id);
-    const add= c.readonly || !["pharmacy_owner","pharmacy_admin","pharmacist","pharmacy_technician","cashier","stock_manager","accountant"].includes(role) ? "" : `<button class="btn btn-primary" id="addRecord">＋ Novo registo</button>`;
+    const add= c.readonly || !canCreate(id) ? "" : `<button class="btn btn-primary" id="addRecord">＋ Novo registo</button>`;
     return head(c.title,c.desc,add)+`<div class="toolbar"><input class="search" id="tableSearch" placeholder="Pesquisar registos…"><span class="panel-sub">${rows.length} registo(s)</span></div><div class="table-card"><div class="table-wrap"><table><thead><tr>${c.cols.map(x=>`<th>${x[1]}</th>`).join("")}</tr></thead><tbody id="tableBody">${rows.length?rows.map(r=>`<tr>${c.cols.map(([k])=>`<td>${fmtCell(k,r[k],r)}</td>`).join("")}</tr>`).join(""):`<tr><td class="empty" colspan="${c.cols.length}">Sem registos nesta farmácia.</td></tr>`}</tbody></table></div></div>`;
   }
   function availableStock(productId){
@@ -178,9 +200,9 @@
     if($("#openCash"))$("#openCash").onclick=openCash;
     if($("#settingsForm"))$("#settingsForm").onsubmit=saveSettings;
   }
-  function go(id){state.page=id;$("#sidebar").classList.remove("open");render();window.scrollTo({top:0,behavior:"smooth"});}
+  function go(id){if(!canAccess(id)){toast("A sua função não tem permissão para abrir este módulo.");return;}state.page=id;$("#sidebar").classList.remove("open");render();window.scrollTo({top:0,behavior:"smooth"});}
   function openForm(id){
-    const c=cfg[id];if(!c)return;
+    const c=cfg[id];if(!c||!canCreate(id)){toast("A sua função não tem permissão para criar este registo.");return;}
     $("#dialogEyebrow").textContent=c.title.toUpperCase();$("#dialogTitle").textContent="Novo registo";
     $("#formFields").innerHTML=c.fields.map(([k,l,t,req,opts])=>{let field=t==="select"?`<select name="${k}" ${req?"required":""}>${opts.map(o=>`<option value="${esc(o)}">${esc(o)}</option>`).join("")}</select>`:t==="textarea"?`<textarea name="${k}" rows="3"></textarea>`:t==="checkbox"?`<input name="${k}" type="checkbox" value="true">`:`<input name="${k}" type="${t}" ${req?"required":""} ${t==="number"?'min="0" step="any"':""}>`;return `<div class="field ${t==="textarea"?"full":""}"><label>${l}${req?" *":""}</label>${field}</div>`;}).join("");
     $("#recordDialog").showModal();
@@ -194,7 +216,7 @@
   async function openCash(){await openCashShift();}
   async function saveSettings(e){e.preventDefault();const payload=Object.fromEntries(new FormData(e.currentTarget).entries());payload.country_code=payload.country_code.toUpperCase();payload.currency_code=payload.currency_code.toUpperCase();try{const {error}=await sb.from("pharmacies").update(payload).eq("id",pharmacyId);if(error)throw error;await refresh();toast("Dados da farmácia actualizados.");}catch(err){toast(err.message);}}
   async function refresh(){try{await load();render();}catch(e){console.error("[KANAWA DATA]",e);$("#content").innerHTML=head("Erro ao carregar dados","A ligação existe, mas a consulta foi recusada ou falhou.")+`<div class="notice">${esc(e.message||"Erro desconhecido")}</div><button class="btn btn-primary" id="retryLoad">Tentar novamente</button>`;$("#retryLoad").onclick=refresh;}}
-  $("#navigation").innerHTML=modules.map(([id,icon,label])=>`<button class="nav-item" data-page="${id}"><span class="nav-icon">${icon}</span>${label}</button>`).join("");
+  $("#navigation").innerHTML=modules.filter(([id])=>canAccess(id)).map(([id,icon,label])=>`<button class="nav-item" data-page="${id}"><span class="nav-icon">${icon}</span>${label}</button>`).join("");
   $("#navigation").onclick=e=>{const b=e.target.closest("[data-page]");if(b)go(b.dataset.page);};
   $("#menuToggle").onclick=()=>$("#sidebar").classList.toggle("open");
   $("#userButton").onclick=async()=>{if(confirm("Terminar sessão?")){await sb.auth.signOut();location.reload();}};
